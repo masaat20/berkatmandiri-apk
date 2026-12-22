@@ -1,0 +1,37 @@
+==============================================================
+PANDUAN MEMBUAT APK BERKAT MANDIRI (CETAK RPP02N GAYA ORDER KUOTA)
+==============================================================
+
+Project Android ini berisi WebView + jembatan native Bluetooth Classic (SPP)
+window.AndroidBT, sehingga aplikasi BERKAT MANDIRI bisa langsung membaca
+printer RPP02N yang sudah ter-pair di Pengaturan Bluetooth HP (seperti Order Kuota),
+menyimpannya, dan langsung mencetak TANPA RawBT dan TANPA Pratinjau Cetak HP.
+
+--- CARA 1: BUILD APK OTOMATIS DI GITHUB (TANPA INSTALL ANDROID STUDIO) ---
+1. Buat repositori GitHub baru (misal: berkat-mandiri-apk).
+2. Ekstrak seluruh isi file berkat-mandiri-apk-source.zip lalu unggah ke repo itu
+   (pastikan folder .github/workflows/build-apk.yml ikut terunggah).
+   *Opsional: Jika ingin APK selalu membuka web Cloudflare Pages Anda (agar
+   tersambung otomatis ke Cloudflare D1), buka MainActivity.java lalu ubah baris:
+     private static final String APP_URL = "file:///android_asset/index.html";
+   menjadi:
+     private static final String APP_URL = "https://NAMA-PROYEK-ANDA.pages.dev";
+3. Di GitHub, buka tab "Actions" -> klik workflow "Build BERKAT MANDIRI APK".
+4. Tunggu sekitar 2-4 menit sampai tanda centang hijau (Success).
+5. Scroll ke bawah ke bagian "Artifacts" -> klik "BERKAT-MANDIRI-APK" untuk mengunduh.
+6. Ekstrak ZIP hasil unduhan -> install file app-debug.apk di HP Vivo Y18 & Vivo Y30i.
+
+--- CARA 2: BUILD DI ANDROID STUDIO (JIKA ADA PC/LAPTOP) ---
+1. Buka folder berkat-mandiri-apk-source dengan Android Studio.
+2. Tunggu Gradle Sync selesai.
+3. Pilih menu Build -> Build Bundle(s) / APK(s) -> Build APK(s).
+4. Ambil file app-debug.apk dan kirim ke HP.
+
+--- CARA PAKAI DI HP VIVO Y18 & VIVO Y30i ---
+1. Buka Pengaturan -> Bluetooth di HP -> pair printer RPP02N (PIN: 0000).
+2. Buka APK BERKAT MANDIRI -> izinkan akses "Perangkat di sekitar / Bluetooth".
+3. Buka tagihan/struk pelanggan -> tekan tombol "Cetak".
+4. Akan muncul dialog cetak gaya Order Kuota:
+   - Pilih "RPP02N" di dropdown Perangkat Bluetooth
+   - Centang "Simpan perangkat Bluetooth ini untuk cetak berikutnya"
+   - Tekan "CETAK" -> struk langsung keluar tanpa RawBT!
