@@ -37,7 +37,7 @@ import java.util.UUID;
 public class MainActivity extends AppCompatActivity {
 
     // GANTI dengan URL Cloudflare Pages Anda jika ingin selalu terhubung D1 online.
-    // Jika dibiarkan kosong atau offline, otomatis memakai file lokal di assets/index.html.
+    // Jika dibiarkan seperti ini, otomatis memakai file lokal di assets/index.html.
     private static final String APP_URL = "file:///android_asset/index.html";
     private static final UUID SPP_UUID = UUID.fromString("00001101-0000-1000-8000-00805f9b34fb");
     private static final int REQ_BT_PERM = 1001;
@@ -205,33 +205,26 @@ public class MainActivity extends AppCompatActivity {
                     // Judul BERKAT MANDIRI: Center + Bold ON
                     os.write(new byte[]{0x1B, 0x61, 0x01});
                     os.write(new byte[]{0x1B, 0x45, 0x01});
-                    os.write((title + "
-").getBytes(StandardCharsets.US_ASCII));
+                    os.write((title + "\n").getBytes(StandardCharsets.US_ASCII));
 
                     // Isi struk: Left + Bold OFF (tipis)
                     os.write(new byte[]{0x1B, 0x45, 0x00});
                     os.write(new byte[]{0x1B, 0x61, 0x00});
 
                     if ("bold_total".equals(fontMode)) {
-                        String[] lines = bodyText.split("
-");
+                        String[] lines = bodyText.split("\n");
                         for (String line : lines) {
                             boolean isTotal = line.trim().toUpperCase().startsWith("TOTAL");
                             if (isTotal) os.write(new byte[]{0x1B, 0x45, 0x01});
-                            os.write((line + "
-").getBytes(StandardCharsets.US_ASCII));
+                            os.write((line + "\n").getBytes(StandardCharsets.US_ASCII));
                             if (isTotal) os.write(new byte[]{0x1B, 0x45, 0x00});
                         }
                     } else {
-                        os.write((bodyText + "
-").getBytes(StandardCharsets.US_ASCII));
+                        os.write((bodyText + "\n").getBytes(StandardCharsets.US_ASCII));
                     }
 
                     // Paper feed
-                    os.write("
-
-
-".getBytes(StandardCharsets.US_ASCII));
+                    os.write("\n\n\n".getBytes(StandardCharsets.US_ASCII));
                     os.flush();
                     Thread.sleep(300);
 
