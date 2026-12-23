@@ -5,7 +5,13 @@ import android.annotation.SuppressLint;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothSocket;
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Intent;
+import android.os.Environment;
+import android.provider.MediaStore;
+import java.io.File;
+import java.io.FileOutputStream;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
@@ -23,6 +29,7 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -37,8 +44,8 @@ import java.util.UUID;
 public class MainActivity extends AppCompatActivity {
 
     // GANTI dengan URL Cloudflare Pages Anda jika ingin selalu terhubung D1 online.
-    // Jika dibiarkan seperti ini, otomatis memakai file lokal di assets/index.html.
-    private static final String APP_URL = "https://berkatmandiri.pages.dev";
+    // Jika dibiarkan kosong atau offline, otomatis memakai file lokal di assets/index.html.
+    private static final String APP_URL = "file:///android_asset/index.html";
     private static final UUID SPP_UUID = UUID.fromString("00001101-0000-1000-8000-00805f9b34fb");
     private static final int REQ_BT_PERM = 1001;
 
@@ -135,6 +142,87 @@ public class MainActivity extends AppCompatActivity {
         @JavascriptInterface
         public boolean isAvailable() {
             return BluetoothAdapter.getDefaultAdapter() != null;
+        }
+
+        @JavascriptInterface
+        public String saveFile(final String filename, final String content, final String mimeType) {
+            try {
+                String safeName = (filename == null || filename.trim().isEmpty())
+                        ? ("backup-" + System.currentTimeMillis() + ".json")
+                        : filename.replaceAll("[^a-zA-Z0-9._-]", "_");
+                String mime = (mimeType == null || mimeType.trim().isEmpty())
+                        ? "application/octet-stream"
+                        : mimeType;
+                byte[] bytes = (content == null ? "" : content).getBytes(StandardCharsets.UTF_8);
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.Downloads.DISPLAY_NAME, safeName);
+                    values.put(MediaStore.Downloads.MIME_TYPE, mime);
+                    values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                    ContentResolver resolver = getContentResolver();
+                    Uri uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                    if (uri == null) return "ERR: Gagal membuat file di Download";
+                    try (OutputStream out = resolver.openOutputStream(uri)) {
+                        if (out == null) return "ERR: Tidak bisa menulis ke file";
+                        out.write(bytes);
+                        out.flush();
+                    }
+                } else {
+                    File dlDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                    if (!dlDir.exists()) dlDir.mkdirs();
+                    File outFile = new File(dlDir, safeName);
+                    try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                        fos.write(bytes);
+                        fos.flush();
+                    }
+                }
+                final String msg = "File tersimpan di Download/" + safeName;
+                runOnUiThread(() -> Toast.makeText(MainActivity.this, msg, Toast.LENGTH_LONG).show());
+                return "OK:" + safeName;
+            } catch (final Exception e) {
+                final String err = e.getMessage() != null ? e.getMessage() : e.toString();
+                runOnUiThread(() -> Toast.makeText(MainActivity.this, "Gagal simpan: " + err, Toast.LENGTH_LONG).show());
+                return "ERR:" + err;
+            }
+        }
+
+        @JavascriptInterface
+        public String shareFile(final String filename, final String content, final String mimeType) {
+            try {
+                String safeName = (filename == null || filename.trim().isEmpty())
+                        ? ("backup-" + System.currentTimeMillis() + ".json")
+                        : filename.replaceAll("[^a-zA-Z0-9._-]", "_");
+                String mime = (mimeType == null || mimeType.trim().isEmpty())
+                        ? "application/json"
+                        : mimeType;
+                File sharedDir = new File(getCacheDir(), "shared");
+                if (!sharedDir.exists()) sharedDir.mkdirs();
+                File outFile = new File(sharedDir, safeName);
+                byte[] bytes = (content == null ? "" : content).getBytes(StandardCharsets.UTF_8);
+                try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                    fos.write(bytes);
+                    fos.flush();
+                }
+                Uri contentUri = FileProvider.getUriForFile(
+                        MainActivity.this,
+                        getPackageName() + ".fileprovider",
+                        outFile
+                );
+                Intent shareIntent = new Intent(Intent.ACTION_SEND);
+                shareIntent.setType(mime);
+                shareIntent.putExtra(Intent.EXTRA_STREAM, contentUri);
+                shareIntent.putExtra(Intent.EXTRA_SUBJECT, safeName);
+                shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                Intent chooser = Intent.createChooser(shareIntent, "Simpan ke Google Drive / Bagikan");
+                chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                runOnUiThread(() -> startActivity(chooser));
+                return "OK:" + safeName;
+            } catch (final Exception e) {
+                final String err = e.getMessage() != null ? e.getMessage() : e.toString();
+                runOnUiThread(() -> Toast.makeText(MainActivity.this, "Gagal bagikan: " + err, Toast.LENGTH_LONG).show());
+                return "ERR:" + err;
+            }
         }
 
         @JavascriptInterface
