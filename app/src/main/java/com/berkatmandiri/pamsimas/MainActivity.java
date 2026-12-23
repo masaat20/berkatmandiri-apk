@@ -45,7 +45,7 @@ public class MainActivity extends AppCompatActivity {
 
     // GANTI dengan URL Cloudflare Pages Anda jika ingin selalu terhubung D1 online.
     // Jika dibiarkan kosong atau offline, otomatis memakai file lokal di assets/index.html.
-    private static final String APP_URL = "file:///android_asset/index.html";
+    private static final String APP_URL = "https://berkatmandiri.pages.dev";
     private static final UUID SPP_UUID = UUID.fromString("00001101-0000-1000-8000-00805f9b34fb");
     private static final int REQ_BT_PERM = 1001;
 
