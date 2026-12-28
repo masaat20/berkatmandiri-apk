@@ -578,7 +578,7 @@
   .login-screen {
     position: fixed; inset: 0; z-index: 80;
     background: linear-gradient(155deg, #0284c7 0%, #0369a1 45%, #0f766e 100%);
-    display: none; align-items: center; justify-content: center;
+    display: none; flex-direction: column; align-items: center; justify-content: center;
     padding: 18px; overflow-y: auto;
   }
   .login-screen.open { display: flex; }
@@ -985,17 +985,26 @@
           <button class="btn btn-outline btn-sm" style="padding:4px 9px;font-size:11.5px;background:#fff" onclick="manualSyncCashbook()">Sinkronkan Ulang</button>
         </div>
 
-        <div class="toolbar">
-          <select id="cashTypeFilter" class="select select-auto" onchange="renderCashbook()">
-            <option value="">Semua Transaksi</option>
-            <option value="in">Pemasukan</option>
-            <option value="out">Pengeluaran</option>
-          </select>
-          <div class="search-wrap">
-            <span data-ico="search"></span>
-            <input type="search" id="cashSearch" class="input" placeholder="Cari kategori / keterangan..." oninput="renderCashbook()">
+        <div class="card" style="margin-bottom:12px">
+          <div class="toolbar" style="margin-bottom:0">
+            <select id="cashMode" class="select select-auto" onchange="onCashModeChange()">
+              <option value="all">Semua Periode</option>
+              <option value="month">Kas Bulanan</option>
+              <option value="year">Kas Tahunan</option>
+            </select>
+            <input type="month" id="cashMonth" class="input" style="display:none;width:auto;padding:8px 10px;font-weight:700" onchange="renderCashbook()">
+            <select id="cashYear" class="select select-auto" style="display:none;font-weight:700" onchange="renderCashbook()"></select>
+            <select id="cashTypeFilter" class="select select-auto" onchange="renderCashbook()">
+              <option value="">Semua Transaksi</option>
+              <option value="in">Pemasukan</option>
+              <option value="out">Pengeluaran</option>
+            </select>
+            <div class="search-wrap">
+              <span data-ico="search"></span>
+              <input type="search" id="cashSearch" class="input" placeholder="Cari kategori / keterangan..." oninput="renderCashbook()">
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="exportCashCSV()">Export CSV Kas</button>
           </div>
-          <button class="btn btn-outline btn-sm" onclick="exportCashCSV()">Export CSV Kas</button>
         </div>
 
         <div class="card" style="padding:0;overflow:hidden">
@@ -1022,7 +1031,7 @@
             <div class="field-row">
               <div class="field">
                 <label>Alamat Kantor / Loket</label>
-                <input class="input" id="setAddress" placeholder="Jl. Raya Desa No. 1" oninput="renderCmsReceiptPreview()">
+                <textarea class="input" id="setAddress" rows="2" style="min-height:58px;resize:vertical" placeholder="Desa Pasuruan&#10;Kec. Pabedilan" oninput="renderCmsReceiptPreview()"></textarea>
               </div>
               <div class="field">
                 <label>No. WhatsApp Admin</label>
@@ -1031,22 +1040,20 @@
             </div>
             <div class="field">
               <label>Rekening Pembayaran (tampil di struk)</label>
-              <input class="input" id="setBankAccount" placeholder="Contoh: BRI 1234-5678 a.n. Berkat Mandiri" oninput="renderCmsReceiptPreview()">
+              <textarea class="input" id="setBankAccount" rows="2" style="min-height:58px;resize:vertical" placeholder="BRI 1234-5678-9012&#10;a.n. Berkat Mandiri" oninput="renderCmsReceiptPreview()"></textarea>
             </div>
-            <div class="field-row">
-              <div class="field">
-                <label>Template &amp; Gaya Font Struk</label>
-                <select class="select" id="setReceiptTemplate" onchange="renderCmsReceiptPreview()">
-                  <option value="classic">Klasik Tipis (Courier New)</option>
-                  <option value="clean">Modern Ringan (Sans-Serif)</option>
-                  <option value="compact">Hemat Kertas (Super Rapat)</option>
-                  <option value="boxed">Kuitansi Resmi (Serif)</option>
-                </select>
-              </div>
-              <div class="field">
-                <label>Catatan Kaki Struk / Nota</label>
-                <input class="input" id="setFooter" placeholder="Terima kasih atas pembayaran tepat waktu." oninput="renderCmsReceiptPreview()">
-              </div>
+            <div class="field">
+              <label>Catatan Kaki Struk / Nota</label>
+              <textarea class="input" id="setFooter" rows="2" style="min-height:58px;resize:vertical" placeholder="Terima kasih telah membayar&#10;tagihan air tepat waktu." oninput="renderCmsReceiptPreview()"></textarea>
+            </div>
+            <div class="field">
+              <label>Template &amp; Gaya Font Struk</label>
+              <select class="select" id="setReceiptTemplate" onchange="renderCmsReceiptPreview()">
+                <option value="classic">Klasik Tipis (Courier New)</option>
+                <option value="clean">Modern Ringan (Sans-Serif)</option>
+                <option value="compact">Hemat Kertas (Super Rapat)</option>
+                <option value="boxed">Kuitansi Resmi (Serif)</option>
+              </select>
             </div>
             <div style="background:#f8fafc;border:1px solid var(--border);border-radius:11px;padding:10px;margin-bottom:11px">
               <div style="font-size:11.5px;font-weight:700;color:#475569;text-align:center;margin-bottom:6px">Pratinjau Struk (contoh sebelum digunakan)</div>
@@ -1270,6 +1277,7 @@
       </div>
     </div>
   </div>
+  <div style="margin-top:16px;font-size:11.5px;color:rgba(255,255,255,.88);text-align:center;letter-spacing:.3px">created by <b>masaat20</b></div>
 </div>
 
 
@@ -1922,7 +1930,8 @@ function renderMeter() {
             ` : ''}
             ${rec && rec.status === 'paid'
               ? `<button class="btn btn-soft btn-sm" onclick="openReceiptModal('${rec.id}')">Struk</button>`
-              : `<button class="btn btn-primary btn-sm" onclick="saveMeterReading('${esc(c.id)}', ${prev})">${rec ? 'Simpan' : 'Simpan'}</button>`
+              : `<button class="btn btn-primary btn-sm" onclick="saveMeterReading('${esc(c.id)}', ${prev})">Simpan</button>
+                 <button class="btn btn-soft btn-sm" onclick="saveAndPrintMeter('${esc(c.id)}', ${prev})">Cetak</button>`
             }
           </div>
         </div>
@@ -1989,6 +1998,25 @@ function saveMeterReading(custId, prev) {
   saveState();
   toast(`${c.name}: ${fmtM3(usage)} m³ (${rp(calc.total)}) tersimpan`);
   renderMeter();
+}
+
+function saveAndPrintMeter(custId, prev) {
+  const inp = document.getElementById('minp-' + custId);
+  const existing = getReading(custId, activePeriod);
+  if (inp && inp.value !== '') {
+    saveMeterReading(custId, prev);
+  }
+  const latest = getReading(custId, activePeriod) || existing;
+  if (!latest) {
+    toast('Isi angka meter terlebih dahulu sebelum mencetak', 'err');
+    if (inp) inp.focus();
+    return;
+  }
+  if (typeof openOrderKuotaPrintModal === 'function') {
+    openOrderKuotaPrintModal(latest.id);
+  } else {
+    openReceiptModal(latest.id);
+  }
 }
 
 function cascadeSubsequentReadings(customerId, afterPeriod) {
@@ -2354,6 +2382,15 @@ function padRow32(left, right) {
   return l + ' '.repeat(spaces) + r;
 }
 
+function centerThermalLine(str, width) {
+  const w = width || 32;
+  const s = String(str || '').trim();
+  if (!s) return '';
+  if (s.length >= w) return s;
+  const pad = Math.floor((w - s.length) / 2);
+  return ' '.repeat(pad) + s;
+}
+
 function buildThermal58Text(r, c) {
   const bd = getTierBreakdown(r, c);
   const isPaid = r.status === 'paid';
@@ -2361,14 +2398,17 @@ function buildThermal58Text(r, c) {
   const arrearsSum = prevUnpaid.reduce((s, x) => s + (Number(x.total) || 0), 0);
   const grandTotal = (Number(r.total) || 0) + arrearsSum;
   const chg = isPaid ? Math.max(0, (Number(r.cashIn) || r.total) - r.total) : 0;
-  const line = '--------------------------------';
+  const _tpl = (state.settings && state.settings.receiptTemplate) || 'classic';
+  const _w = _tpl === 'compact' ? 42 : 32;
+  const line = _tpl === 'boxed' ? '================================' : (_tpl === 'clean' ? '. . . . . . . . . . . . . . . . ' : '--------------------------------');
   const out = [
     (state.settings.unitName || 'BERKAT MANDIRI').toUpperCase(),
-    state.settings.address || '',
-    isPaid ? 'STRUK LUNAS' : 'TAGIHAN AIR',
+    ...(state.settings.address ? String(state.settings.address).split(/\r?\n/).map(ln => centerThermalLine(ln, _w)).filter(Boolean) : []),
+    centerThermalLine(isPaid ? 'STRUK LUNAS' : 'TAGIHAN AIR', _w),
     line,
     padRow32(c.id + ' ' + String(c.name || '').slice(0, 18), String(c.region || '').slice(0, 6)),
-    padRow32(formatPeriod(r.period), `${fmtM3(r.prev)}-${fmtM3(r.curr)} (${fmtM3(r.usage)}m3)`),
+    padRow32(formatPeriod(r.period), `${fmtM3(r.usage)} m3`),
+    padRow32('Meter', `${fmtM3(r.prev)} -> ${fmtM3(r.curr)}`),
     line,
     padRow32(`Normal ${fmtM3(bd.b1)}m3`, rp(bd.cost1)),
     padRow32(`Progresif ${fmtM3(bd.b2)}m3`, rp(bd.cost2)),
@@ -2391,8 +2431,8 @@ function buildThermal58Text(r, c) {
   }
   out.push(line);
   if (state.settings.phone) out.push('HP Admin: ' + state.settings.phone);
-  if (state.settings.bankAccount) out.push('Rek: ' + state.settings.bankAccount);
-  out.push(state.settings.footer || 'Terima kasih.');
+  if (state.settings.bankAccount) { String(state.settings.bankAccount).split(/\r?\n/).forEach((ln, idx) => { if (ln.trim()) out.push((idx === 0 ? 'Rek: ' : '     ') + ln.trim()); }); }
+  String(state.settings.footer || 'Terima kasih.').split(/\r?\n/).forEach(ln => { if (ln.trim()) out.push(centerThermalLine(ln, _w)); });
   out.push('');
   return out.filter((v, i) => v !== '' || i >= out.length - 1).join('\n');
 }
@@ -2405,7 +2445,6 @@ function buildReceiptText(r, c) {
   const grandTotal = (Number(r.total) || 0) + arrearsSum;
   const lines = [
     `*${state.settings.unitName}*`,
-    state.settings.unitSub || '',
     state.settings.address || '',
     '------------------------------',
     isPaid ? '*STRUK LUNAS TAGIHAN AIR*' : '*RINCIAN TAGIHAN AIR*',
@@ -2472,8 +2511,8 @@ function buildReceiptHtml(r, c) {
       ` : `<div class="rc-row"><span>Status</span><span>BELUM LUNAS</span></div>`}
       <div class="rc-line"></div>
       ${state.settings.phone ? `<div class="rc-center" style="font-size:8.5px">HP Admin: ${esc(state.settings.phone)}</div>` : ''}
-      ${state.settings.bankAccount ? `<div class="rc-center" style="font-size:8.5px;word-break:break-word">Rek: ${esc(state.settings.bankAccount)}</div>` : ''}
-      <div class="rc-center" style="font-size:8.5px">${esc(state.settings.footer || 'Terima kasih.')}</div>
+      ${state.settings.bankAccount ? `<div class="rc-center" style="font-size:8.5px;word-break:break-word"><span style="white-space:pre-line">Rek: ${esc(state.settings.bankAccount)}</span></div>` : ''}
+      <div class="rc-center" style="font-size:8.5px;white-space:pre-line">${esc(state.settings.footer || 'Terima kasih.')}</div>
     </div>
   `;
 }
@@ -2542,7 +2581,45 @@ function sendWhatsApp(readingId) {
     copyText(msg.replace(/\*/g, ''), 'No. WA kosong — teks tagihan disalin ke clipboard');
     return;
   }
-  const url = `https://wa.me/${wa}?text=${encodeURIComponent(msg)}`;
+  const body = `
+    <div style="font-size:12.5px;color:#334155;margin-bottom:10px">
+      Pilih aplikasi WhatsApp untuk mengirim rincian ke <b>${esc(c.name)}</b> (${esc(wa)}):
+    </div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button type="button" class="btn btn-wa btn-block" onclick="dispatchWhatsApp('${r.id}','normal')">WhatsApp Biasa</button>
+      <button type="button" class="btn btn-primary btn-block" style="background:#0f766e" onclick="dispatchWhatsApp('${r.id}','business')">WhatsApp Business</button>
+      <button type="button" class="btn btn-outline btn-block" onclick="dispatchWhatsApp('${r.id}','chooser')">Pilih Aplikasi Lain / Salin</button>
+    </div>
+  `;
+  const foot = `<button type="button" class="btn btn-outline btn-sm" onclick="closeModal()">Batal</button>`;
+  openModal('Pilih WhatsApp', body, foot);
+}
+
+function dispatchWhatsApp(readingId, target) {
+  const r = state.readings.find(x => x.id === readingId);
+  if (!r) return;
+  const c = state.customers.find(x => x.id === r.customerId);
+  if (!c) return;
+  const wa = normalizeWA(c.phone);
+  const msg = buildReceiptText(r, c);
+  closeModal();
+
+  if (window.AndroidBT && typeof window.AndroidBT.openWhatsApp === 'function') {
+    const res = window.AndroidBT.openWhatsApp(wa, msg, target || 'chooser');
+    if (res && res.startsWith('ERR:')) {
+      toast(res.slice(4), 'err');
+    } else {
+      toast('Membuka WhatsApp...');
+    }
+    return;
+  }
+
+  // Web browser fallback
+  if (target === 'chooser' && navigator.share) {
+    navigator.share({ title: 'Tagihan Air ' + c.name, text: msg }).catch(() => {});
+    return;
+  }
+  const url = `https://api.whatsapp.com/send?phone=${wa}&text=${encodeURIComponent(msg)}`;
   window.open(url, '_blank');
   toast('Membuka WhatsApp...');
 }
@@ -2895,11 +2972,67 @@ function manualSyncCashbook() {
   toast('Buku kas disinkronkan dengan tagihan & laporan');
 }
 
+function getCashYearOptions() {
+  const years = new Set([String(new Date().getFullYear())]);
+  (state.cashbook || []).forEach(k => {
+    const d = String(k.date || '').slice(0, 4);
+    if (/^\d{4}$/.test(d)) years.add(d);
+  });
+  return Array.from(years).sort((a, b) => b.localeCompare(a));
+}
+
+function onCashModeChange() {
+  const modeEl = document.getElementById('cashMode');
+  const mEl = document.getElementById('cashMonth');
+  const yEl = document.getElementById('cashYear');
+  const mode = modeEl ? modeEl.value : 'all';
+  if (mEl) {
+    mEl.style.display = mode === 'month' ? '' : 'none';
+    if (mode === 'month' && !mEl.value) {
+      mEl.value = (typeof activePeriod !== 'undefined' && activePeriod) ? activePeriod : new Date().toISOString().slice(0, 7);
+    }
+  }
+  if (yEl) {
+    yEl.style.display = mode === 'year' ? '' : 'none';
+    if (mode === 'year' && !yEl.value) {
+      const opts = getCashYearOptions();
+      yEl.innerHTML = opts.map(y => `<option value="${y}">${y}</option>`).join('');
+      yEl.value = opts[0] || String(new Date().getFullYear());
+    }
+  }
+  renderCashbook();
+}
+
+function cashMatchesMode(k, mode, mVal, yVal) {
+  const dt = String(k.date || '');
+  if (mode === 'month' && mVal) return dt.slice(0, 7) === mVal;
+  if (mode === 'year' && yVal) return dt.slice(0, 4) === yVal;
+  return true;
+}
+
 function renderCashbook() {
   const f = document.getElementById('cashTypeFilter').value;
+  const modeEl = document.getElementById('cashMode');
+  const mEl = document.getElementById('cashMonth');
+  const yEl = document.getElementById('cashYear');
+  const mode = modeEl ? modeEl.value : 'all';
+  if (mEl && !mEl.value) {
+    mEl.value = (typeof activePeriod !== 'undefined' && activePeriod) ? activePeriod : new Date().toISOString().slice(0, 7);
+  }
+  if (yEl) {
+    const opts = getCashYearOptions();
+    const curVal = yEl.value;
+    yEl.innerHTML = opts.map(y => `<option value="${y}">${y}</option>`).join('');
+    yEl.value = opts.includes(curVal) ? curVal : (opts[0] || String(new Date().getFullYear()));
+  }
+  if (mEl) mEl.style.display = mode === 'month' ? '' : 'none';
+  if (yEl) yEl.style.display = mode === 'year' ? '' : 'none';
+  const mVal = mEl ? mEl.value : '';
+  const yVal = yEl ? yEl.value : '';
   const q = ((document.getElementById('cashSearch') || {}).value || '').trim().toLowerCase();
-  const totIn = state.cashbook.filter(k => k.type === 'in').reduce((s, k) => s + (Number(k.amount) || 0), 0);
-  const totOut = state.cashbook.filter(k => k.type === 'out').reduce((s, k) => s + (Number(k.amount) || 0), 0);
+  const periodList = state.cashbook.filter(k => cashMatchesMode(k, mode, mVal, yVal));
+  const totIn = periodList.filter(k => k.type === 'in').reduce((s, k) => s + (Number(k.amount) || 0), 0);
+  const totOut = periodList.filter(k => k.type === 'out').reduce((s, k) => s + (Number(k.amount) || 0), 0);
   const saldo = totIn - totOut;
 
   // Hitung kecocokan dengan total tagihan Lunas di Laporan
@@ -2927,7 +3060,7 @@ function renderCashbook() {
     <div><div class="sum-lbl">Saldo Kas</div><div class="sum-val" style="color:var(--primary-dark)">${rp(saldo)}</div></div>
   `;
 
-  const rows = state.cashbook
+  const rows = periodList
     .filter(k => (!f || k.type === f) && (!q || `${k.category} ${k.desc} ${k.date}`.toLowerCase().includes(q)))
     .sort((a, b) => (b.date || '').localeCompare(a.date || '') || String(b.id).localeCompare(String(a.id)));
 
@@ -3158,6 +3291,19 @@ function saveSettings(e) {
 
 // === BACKUP, RESTORE & EXPORT ===
 function downloadFile(filename, content, mime) {
+  // Inside Android APK WebView: save directly to phone Download folder via native bridge
+  if (window.AndroidBT && typeof window.AndroidBT.saveFile === 'function') {
+    try {
+      const res = window.AndroidBT.saveFile(filename, String(content || ''), mime || 'application/octet-stream');
+      if (res && res.startsWith('OK:')) {
+        if (typeof toast === 'function') toast('Tersimpan di folder Download: ' + filename);
+        return;
+      }
+      if (typeof toast === 'function') toast('Gagal simpan file: ' + res, 'err');
+    } catch (e) {
+      if (typeof toast === 'function') toast('Gagal simpan di APK: ' + (e && e.message || e), 'err');
+    }
+  }
   const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -3494,6 +3640,19 @@ async function shareBackupToDrive() {
   const payload = JSON.stringify(state, null, 2);
   const file = new File([payload], fname, { type: 'application/json' });
   renderBackupStatus();
+  // Inside Android APK WebView: open native Android Share Sheet (Google Drive, WA, dll)
+  if (window.AndroidBT && typeof window.AndroidBT.shareFile === 'function') {
+    try {
+      const res = window.AndroidBT.shareFile(fname, payload, 'application/json');
+      if (res && res.startsWith('OK:')) {
+        toast('Pilih Google Drive atau lokasi penyimpanan');
+        return;
+      }
+      if (typeof toast === 'function') toast('Gagal membuka share: ' + res, 'err');
+    } catch (e) {
+      if (typeof toast === 'function') toast('Gagal share di APK: ' + (e && e.message || e), 'err');
+    }
+  }
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try {
       await navigator.share({
@@ -4377,8 +4536,7 @@ function getAndroidPairedDevices() {
 function saveAndroidBtSelection(name, address, fontMode) {
   const patch = {
     name: name || '',
-    address: address || '',
-    fontMode: fontMode || 'normal'
+    address: address || ''
   };
   const next = Object.assign(btGetCfg(), patch);
   try { localStorage.setItem(BT_CFG_KEY, JSON.stringify(next)); } catch (e) {}
@@ -4402,7 +4560,14 @@ function openOrderKuotaPrintModal(readingId) {
   const paired = isApk ? getAndroidPairedDevices() : [];
   const savedAddr = (cfg.address || (state.settings && state.settings.btPrinterAddress) || '');
   const savedName = (cfg.name || (state.settings && state.settings.btPrinterName) || '');
-  const savedFont = (cfg.fontMode || (state.settings && state.settings.btFontMode) || 'normal');
+  const tplNow = (state.settings && state.settings.receiptTemplate) || 'classic';
+  const tplLabels = {
+    classic: 'Klasik Tipis (Font A, garis ---)',
+    clean: 'Modern Ringan (Font A, titik . . .)',
+    compact: 'Hemat Kertas (Font B kecil/rapat)',
+    boxed: 'Kuitansi Resmi (===, Judul & Total Tebal)'
+  };
+  const tplLabel = tplLabels[tplNow] || tplLabels.classic;
   const isPaid = r.status === 'paid';
   const prevUnpaid = isPaid ? [] : getPreviousUnpaid(r.customerId, r.period);
   const arrearsSum = prevUnpaid.reduce((s, x) => s + (Number(x.total) || 0), 0);
@@ -4440,13 +4605,8 @@ function openOrderKuotaPrintModal(readingId) {
       <select class="select" id="okBtSelect">${optionsHtml}</select>
     </div>
 
-    <div class="field" style="margin-bottom:8px">
-      <label style="font-size:12px;font-weight:700;color:#334155">Ukuran Font Struk (58mm)</label>
-      <select class="select" id="okFontSelect">
-        <option value="normal" ${savedFont === 'normal' ? 'selected' : ''}>Font Standar Tipis (Rekomendasi 58mm)</option>
-        <option value="small" ${savedFont === 'small' ? 'selected' : ''}>Font Kecil / Hemat Kertas</option>
-        <option value="bold_total" ${savedFont === 'bold_total' ? 'selected' : ''}>Judul &amp; Total Tebal</option>
-      </select>
+    <div style="font-size:11.5px;color:#475569;background:#f1f5f9;border-radius:8px;padding:7px 10px;margin-bottom:8px">
+      Template CMS aktif: <b style="color:#0f172a">${esc(tplLabel)}</b>
     </div>
 
     <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#334155;margin:8px 0 10px;cursor:pointer">
@@ -4514,9 +4674,9 @@ async function okDoPrint(readingId) {
   if (!r) return;
   const c = state.customers.find(x => x.id === r.customerId) || { id: r.customerId, name: r.customerId, region: '-', phone: '', tariff: 'RT' };
   const sel = document.getElementById('okBtSelect');
-  const fSel = document.getElementById('okFontSelect');
   const saveChk = document.getElementById('okSavePrinter');
-  const fontMode = (fSel && fSel.value) || 'normal';
+  const activeTpl = (state.settings && state.settings.receiptTemplate) || 'classic';
+  const fontMode = activeTpl === 'compact' ? 'small' : (activeTpl === 'boxed' ? 'bold_total' : 'normal');
   const raw = buildThermal58Text(r, c);
   const lines = raw.split('\n');
   const title = lines.shift() || ((state.settings && state.settings.unitName) || 'BERKAT MANDIRI').toUpperCase();
