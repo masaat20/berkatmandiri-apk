@@ -45,8 +45,8 @@ import java.util.UUID;
 public class MainActivity extends AppCompatActivity {
 
     // GANTI dengan URL Cloudflare Pages Anda jika ingin selalu terhubung D1 online.
-    // Jika dibiarkan seperti ini, otomatis memakai file lokal di assets/index.html.
-    private static final String APP_URL = "https://berkatmandiri.pages.dev";
+    // Jika dibiarkan kosong atau offline, otomatis memakai file lokal di assets/index.html.
+    private static final String APP_URL = "file:///android_asset/index.html";
     private static final UUID SPP_UUID = UUID.fromString("00001101-0000-1000-8000-00805f9b34fb");
     private static final int REQ_BT_PERM = 1001;
     private static final int REQ_FILE_CHOOSER = 1002;
@@ -262,6 +262,35 @@ public class MainActivity extends AppCompatActivity {
                 final String err = e.getMessage() != null ? e.getMessage() : e.toString();
                 runOnUiThread(() -> Toast.makeText(MainActivity.this, "Gagal bagikan: " + err, Toast.LENGTH_LONG).show());
                 return "ERR:" + err;
+            }
+        }
+
+        @JavascriptInterface
+        public String openWhatsApp(final String phone, final String text, final String target) {
+            try {
+                String cleanPhone = phone == null ? "" : phone.replaceAll("[^0-9]", "");
+                String url = "https://api.whatsapp.com/send?phone=" + cleanPhone + "&text=" + Uri.encode(text == null ? "" : text);
+                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+
+                if ("normal".equals(target)) {
+                    intent.setPackage("com.whatsapp");
+                    startActivity(intent);
+                    return "OK";
+                } else if ("business".equals(target)) {
+                    intent.setPackage("com.whatsapp.w4b");
+                    startActivity(intent);
+                    return "OK";
+                } else {
+                    Intent chooser = Intent.createChooser(intent, "Kirim lewat...");
+                    chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(chooser);
+                    return "OK";
+                }
+            } catch (final Exception e) {
+                String label = "normal".equals(target) ? "WhatsApp Biasa" : ("business".equals(target) ? "WhatsApp Business" : "WhatsApp");
+                runOnUiThread(() -> Toast.makeText(MainActivity.this, label + " tidak ditemukan di HP", Toast.LENGTH_LONG).show());
+                return "ERR:" + label + " tidak ditemukan di HP";
             }
         }
 
