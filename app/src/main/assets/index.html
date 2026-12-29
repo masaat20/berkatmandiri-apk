@@ -932,7 +932,7 @@
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button class="btn btn-danger btn-sm" onclick="printReportPDF()">Export PDF</button>
-            <button class="btn btn-success btn-sm" onclick="exportReportExcel()">Export Excel (.xls)</button>
+            <button class="btn btn-success btn-sm" onclick="exportReportExcel()">Export Excel (.csv)</button>
           </div>
         </div>
 
@@ -4089,9 +4089,28 @@ function buildReportHTML(ds) {
 function printReportPDF() {
   const ds = getReportDataset();
   if (!ds.rows.length) { toast('Tidak ada data untuk dicetak ke PDF', 'err'); return; }
+  const reportBody = buildReportHTML(ds);
+  if (window.AndroidBT && typeof window.AndroidBT.printHtmlToPdf === 'function') {
+    const fullDoc = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><style>
+      body{font-family:Arial,sans-serif;font-size:11px;color:#0f172a;margin:12px}
+      table{width:100%;border-collapse:collapse;margin-top:8px}
+      th,td{border:1px solid #475569;padding:5px 6px;font-size:10px;text-align:left}
+      th{background:#dbeafe;font-weight:bold}
+      .text-right{text-align:right}
+      h2,h3,p{margin:2px 0}
+    </style></head><body>${reportBody}</body></html>`;
+    const job = `Laporan-${ds.mode}-${ds.periodKey}`;
+    toast('Membuka dialog Simpan sebagai PDF...');
+    try {
+      window.AndroidBT.printHtmlToPdf(fullDoc, job);
+      return;
+    } catch (e) {
+      toast('Gagal membuka PDF: ' + (e && e.message || e), 'err');
+    }
+  }
   const printRoot = document.getElementById('printRoot');
   printRoot.classList.add('print-report');
-  printRoot.innerHTML = buildReportHTML(ds);
+  printRoot.innerHTML = reportBody;
   const clearPrint = () => {
     printRoot.innerHTML = '';
     printRoot.classList.remove('print-report');
@@ -4104,46 +4123,40 @@ function printReportPDF() {
   }, 80);
 }
 
+function csvCell(v) {
+  const s = String(v == null ? '' : v).replace(/\r?\n/g, ' ');
+  return '"' + s.replace(/"/g, '""') + '"';
+}
+
 function exportReportExcel() {
   const ds = getReportDataset();
   if (!ds.rows.length) { toast('Tidak ada data untuk diekspor ke Excel', 'err'); return; }
-  const rowsHtml = ds.rows.map((r, i) => `
-    <tr>
-      <td>${i+1}</td>
-      <td>${esc(formatPeriod(r.period))}</td>
-      <td>${esc(r.customerId)}</td>
-      <td>${esc(r.name)}</td>
-      <td>${esc(r.region)}</td>
-      <td>${r.prev}</td>
-      <td>${r.curr}</td>
-      <td>${r.usage}</td>
-      <td>${Math.round(r.total)}</td>
-      <td style="font-weight:bold;color:${r.isPaid?'#15803d':'#b91c1c'}">${r.status}</td>
-      <td>${esc(r.paidAt || '-')}</td>
-      <td>${esc(r.payMethod)}</td>
-    </tr>
-  `).join('');
-
-  const xls = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
-<head><meta charset="utf-8"><style>
-  table { border-collapse: collapse; font-family: Arial, sans-serif; font-size: 11px; }
-  th, td { border: 1px solid #64748b; padding: 5px 7px; }
-  th { background: #dbeafe; font-weight: bold; }
-</style></head>
-<body>
-  <h3>${esc(state.settings.unitName)} — Laporan Tagihan ${esc(ds.label)}</h3>
-  <p>Total Tagihan: ${rp(ds.totAll)} | Lunas (${ds.paidCount}): ${rp(ds.totPaid)} | Belum Lunas (${ds.unpaidCount}): ${rp(ds.totUnpaid)}</p>
-  <table>
-    <thead>
-      <tr><th>No</th><th>Periode</th><th>ID</th><th>Nama Pelanggan</th><th>Wilayah</th><th>Meter Lalu</th><th>Meter Kini</th><th>Pakai (m3)</th><th>Tagihan (Rp)</th><th>Status</th><th>Tgl Bayar</th><th>Metode</th></tr>
-    </thead>
-    <tbody>${rowsHtml}</tbody>
-  </table>
-</body></html>`;
-
-  const fname = `laporan-pamsmas-${ds.mode}-${ds.periodKey}.xls`;
-  downloadFile(fname, xls, 'application/vnd.ms-excel;charset=utf-8');
-  toast('File Excel (.xls) berhasil diunduh');
+  const lines = [
+    [csvCell((state.settings.unitName || 'BERKAT MANDIRI') + ' - Laporan Tagihan ' + ds.label)].join(','),
+    [csvCell('Total Tagihan: ' + Math.round(ds.totAll)), csvCell('Lunas (' + ds.paidCount + '): ' + Math.round(ds.totPaid)), csvCell('Belum Lunas (' + ds.unpaidCount + '): ' + Math.round(ds.totUnpaid))].join(','),
+    '',
+    ['No','Periode','ID','Nama Pelanggan','Wilayah','Meter Lalu','Meter Kini','Pakai (m3)','Tagihan (Rp)','Status','Tgl Bayar','Metode'].map(csvCell).join(',')
+  ];
+  ds.rows.forEach((r, i) => {
+    lines.push([
+      i + 1,
+      formatPeriod(r.period),
+      r.customerId,
+      r.name,
+      r.region,
+      r.prev,
+      r.curr,
+      r.usage,
+      Math.round(r.total),
+      r.status,
+      r.paidAt || '-',
+      r.payMethod || '-'
+    ].map(csvCell).join(','));
+  });
+  const csvContent = '\uFEFF' + lines.join('\r\n');
+  const fname = `laporan-berkat-mandiri-${ds.mode}-${ds.periodKey}.csv`;
+  downloadFile(fname, csvContent, 'text/csv;charset=utf-8');
+  toast('File Excel (.csv) siap dibuka di Excel / WPS / Sheets');
 }
 
 // === Init ===
