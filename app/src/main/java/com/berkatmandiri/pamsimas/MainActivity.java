@@ -7,7 +7,11 @@ import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothSocket;
 import android.content.ContentResolver;
 import android.content.ContentValues;
+import android.content.Context;
 import android.content.Intent;
+import android.print.PrintAttributes;
+import android.print.PrintDocumentAdapter;
+import android.print.PrintManager;
 import android.os.Environment;
 import android.provider.MediaStore;
 import java.io.File;
@@ -46,7 +50,7 @@ public class MainActivity extends AppCompatActivity {
 
     // GANTI dengan URL Cloudflare Pages Anda jika ingin selalu terhubung D1 online.
     // Jika dibiarkan kosong atau offline, otomatis memakai file lokal di assets/index.html.
-    private static final String APP_URL = "https://berkatmandiri.pages.dev";
+    private static final String APP_URL = "file:///android_asset/index.html";
     private static final UUID SPP_UUID = UUID.fromString("00001101-0000-1000-8000-00805f9b34fb");
     private static final int REQ_BT_PERM = 1001;
     private static final int REQ_FILE_CHOOSER = 1002;
@@ -292,6 +296,39 @@ public class MainActivity extends AppCompatActivity {
                 runOnUiThread(() -> Toast.makeText(MainActivity.this, label + " tidak ditemukan di HP", Toast.LENGTH_LONG).show());
                 return "ERR:" + label + " tidak ditemukan di HP";
             }
+        }
+
+        @JavascriptInterface
+        public String printHtmlToPdf(final String htmlDoc, final String jobName) {
+            final String safeJob = (jobName == null || jobName.trim().isEmpty()) ? "Laporan-BERKAT-MANDIRI" : jobName.trim();
+            runOnUiThread(() -> {
+                try {
+                    WebView printView = new WebView(MainActivity.this);
+                    printView.getSettings().setJavaScriptEnabled(false);
+                    printView.setWebViewClient(new WebViewClient() {
+                        @Override
+                        public void onPageFinished(WebView view, String url) {
+                            try {
+                                PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+                                if (pm != null) {
+                                    PrintDocumentAdapter adapter = view.createPrintDocumentAdapter(safeJob);
+                                    pm.print(safeJob, adapter, new PrintAttributes.Builder()
+                                            .setMediaSize(PrintAttributes.MediaSize.ISO_A4)
+                                            .build());
+                                } else {
+                                    Toast.makeText(MainActivity.this, "Layanan cetak PDF tidak tersedia", Toast.LENGTH_LONG).show();
+                                }
+                            } catch (Exception e) {
+                                Toast.makeText(MainActivity.this, "Gagal cetak PDF: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                            }
+                        }
+                    });
+                    printView.loadDataWithBaseURL(null, htmlDoc == null ? "" : htmlDoc, "text/html", "UTF-8", null);
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "Gagal menyiapkan PDF: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                }
+            });
+            return "OK";
         }
 
         @JavascriptInterface
